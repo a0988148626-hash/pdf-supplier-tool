@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF供應商頁面分類工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .upload-area.dragover {
+            background: #e8eaff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-area input {
+            display: none;
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .upload-text {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-text strong {
+            color: #667eea;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            border-radius: 4px;
+            display: none;
+        }
+
+        .file-info.show {
+            display: block;
+        }
+
+        .file-info strong {
+            color: #2e7d32;
+        }
+
+        .gallery {
+            margin-top: 20px;
+        }
+
+        .gallery-title {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .pages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .page-item {
+            position: relative;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            overflow: hidden;
+            background: #f5f5f5;
+            transition: all 0.3s ease;
+        }
+
+        .page-item:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .page-item img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+        }
+
+        .page-label {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            font-size: 0.85em;
+            border-bottom-left-radius: 4px;
+        }
+
+        .supplier-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .supplier-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .supplier-label {
+            font-weight: bold;
+            color: #333;
+            min-width: 80px;
+        }
+
+        .supplier-select {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1em;
+            color: #333;
+        }
+
+        .supplier-select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .page-checkboxes {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 10px;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-wrapper label {
+            cursor: pointer;
+            color: #555;
+            user-select: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1em;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-add {
+            background: #4caf50;
+            color: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .btn-add:hover:not(:disabled) {
+            background: #45a049;
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid #c62828;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+            border-left: 4px solid #4caf50;
+        }
+
+        .success.show {
+            display: block;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #999;
+            padding: 30px;
+        }
+
+        .suppliers-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .supplier-item-title {
+            background: #667eea;
+            color: white;
+            padding: 10px 15px;
+            font-weight: bold;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .supplier-item-title:not(:first-of-type) {
+            border-radius: 0;
+            margin-top: 1px;
+        }
+
+        .remove-btn {
+            background: #f44336;
+            color: white;
+            padding: 6px 12px;
+            font-size: 0.85em;
+            border-radius: 4px;
+        }
+
+        .remove-btn:hover {
+            background: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📄 PDF供應商分類工具</h1>
+            <p>上傳PDF，按供應商分類並壓縮下載</p>
+        </div>
+
+        <div class="main-content">
+            <!-- 左側：上傳和預覽 -->
+            <div class="card">
+                <h2>步驟 1: 上傳PDF</h2>
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📤</div>
+                    <div class="upload-text">
+                        拖放PDF檔案到此
+                        <br>
+                        <strong>或點擊選擇檔案</strong>
+                    </div>
+                    <input type="file" id="fileInput" accept=".pdf">
+                </div>
+
+                <div class="file-info" id="fileInfo">
+                    <strong>✓ 檔案已上傳</strong>
+                    <div id="fileDetails"></div>
+                </div>
+
+                <div class="error" id="error"></div>
+                <div class="success" id="success"></div>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p style="margin-top: 10px;">處理中...</p>
+                </div>
+
+                <div class="gallery" id="gallery" style="display: none;">
+                    <div class="gallery-title">頁面預覽</div>
+                    <div class="pages-grid" id="pagesGrid"></div>
+                </div>
+
+                <div id="noData" class="no-data" style="display: none;">
+                    尚未上傳檔案
+                </div>
+            </div>
+
+            <!-- 右側：供應商分類 -->
+            <div class="card">
+                <h2>步驟 2: 分類頁面</h2>
+
+                <div id="suppliersSelectorContainer">
+                    <div id="noData2" class="no-data">
+                        請先上傳PDF
+                    </div>
+                </div>
+
+                <div class="button-group" id="buttonGroup" style="display: none;">
+                    <button class="btn-add" id="addSupplierBtn">+ 新增供應商分類</button>
+                </div>
+
+                <div class="button-group" id="exportButtonGroup" style="display: none;">
+                    <button class="btn-primary" id="exportBtn">📦 匯出壓縮檔</button>
+                    <button class="btn-secondary" id="resetBtn">重設</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const error = document.getElementById('error');
+        const success = document.getElementById('success');
+        const fileInfo = document.getElementById('fileInfo');
+        const gallery = document.getElementById('gallery');
+        const pagesGrid = document.getElementById('pagesGrid');
+        const loading = document.getElementById('loading');
+        const supplierContainer = document.getElementById('suppliersSelectorContainer');
+        const addSupplierBtn = document.getElementById('addSupplierBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const buttonGroup = document.getElementById('buttonGroup');
+        const exportButtonGroup = document.getElementById('exportButtonGroup');
+        const noData = document.getElementById('noData');
+        const noData2 = document.getElementById('noData2');
+
+        const suppliers = {{ suppliers | tojson }};
+        let currentSessionId = null;
+        let totalPages = 0;
+        let supplierSelections = {}; // {supplier: [pages]}
+
+        // 拖放功能
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+
+        async function handleFileUpload(file) {
+            if (!file.name.endsWith('.pdf')) {
+                showError('只支援PDF檔案');
+                return;
+            }
+
+            showLoading(true);
+            hideError();
+            hideSuccess();
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.error);
+                }
+
+                const data = await response.json();
+                currentSessionId = data.session_id;
+                totalPages = data.total_pages;
+
+                // 顯示檔案信息
+                fileInfo.classList.add('show');
+                document.getElementById('fileDetails').innerHTML = `
+                    <div>檔案: ${file.name}</div>
+                    <div>總頁數: ${totalPages}</div>
+                `;
+
+                // 顯示頁面預覽
+                displayPages(data.images);
+
+                // 顯示供應商選擇
+                showSupplierSelectors();
+
+                noData.style.display = 'none';
+                noData2.style.display = 'none';
+                buttonGroup.style.display = 'flex';
+
+                showSuccess('PDF已成功上傳並處理！');
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        function displayPages(images) {
+            pagesGrid.innerHTML = '';
+            images.forEach(img => {
+                const pageItem = document.createElement('div');
+                pageItem.className = 'page-item';
+                pageItem.innerHTML = `
+                    <img src="${img.image}" alt="Page ${img.page}">
+                    <div class="page-label">頁 ${img.page}</div>
+                `;
+                pagesGrid.appendChild(pageItem);
+            });
+            gallery.style.display = 'block';
+        }
+
+        function showSupplierSelectors() {
+            supplierContainer.innerHTML = '';
+            supplierSelections = {};
+
+            // 添加第一個供應商選擇器
+            addSupplierSelector();
+        }
+
+        function addSupplierSelector() {
+            const id = `supplier_${Date.now()}`;
+            const section = document.createElement('div');
+            section.className = 'supplier-section';
+            section.id = id;
+            section.innerHTML = `
+                <div class="supplier-header">
+                    <label class="supplier-label">供應商:</label>
+                    <select class="supplier-select" onchange="updateSupplierName('${id}', this.value)">
+                        <option value="">-- 選擇供應商 --</option>
+                        ${suppliers.map(s => `<option value="${s}">${s}</option>`).join('')}
+                    </select>
+                    <button class="remove-btn" onclick="removeSupplier('${id}')">移除</button>
+                </div>
+                <div class="page-checkboxes" id="pages_${id}"></div>
+            `;
+            supplierContainer.appendChild(section);
+
+            // 更新該供應商的頁面複選框
+            updatePageCheckboxes(id, '');
+        }
+
+        function updatePageCheckboxes(id, supplierName) {
+            const pagesDiv = document.getElementById(`pages_${id}`);
+            pagesDiv.innerHTML = '';
+
+            for (let i = 1; i <= totalPages; i++) {
+                const checkboxId = `${id}_page_${i}`;
+                const wrapper = document.createElement('div');
+                wrapper.className = 'checkbox-wrapper';
+                wrapper.innerHTML = `
+                    <input type="checkbox" id="${checkboxId}" value="${i}" 
+                           onchange="updateSelection('${id}', '${supplierName}')">
+                    <label for="${checkboxId}">頁 ${i}</label>
+                `;
+                pagesDiv.appendChild(wrapper);
+            }
+        }
+
+        function updateSupplierName(id, supplierName) {
+            updatePageCheckboxes(id, supplierName);
+            updateSelection(id, supplierName);
+        }
+
+        function updateSelection(id, supplierName) {
+            const select = document.querySelector(`#${id} .supplier-select`);
+            const actualSupplierName = select.value;
+
+            if (!actualSupplierName) {
+                delete supplierSelections[id];
+                return;
+            }
+
+            const checkboxes = document.querySelectorAll(`#${id} .checkbox-wrapper input[type="checkbox"]:checked`);
+            const selectedPages = Array.from(checkboxes).map(cb => parseInt(cb.value));
+
+            if (selectedPages.length > 0) {
+                supplierSelections[id] = {
+                    name: actualSupplierName,
+                    pages: selectedPages
+                };
+            } else {
+                delete supplierSelections[id];
+            }
+
+            exportButtonGroup.style.display = Object.keys(supplierSelections).length > 0 ? 'flex' : 'none';
+        }
+
+        function removeSupplier(id) {
+            const section = document.getElementById(id);
+            section.remove();
+            delete supplierSelections[id];
+            exportButtonGroup.style.display = Object.keys(supplierSelections).length > 0 ? 'flex' : 'none';
+        }
+
+        addSupplierBtn.addEventListener('click', () => {
+            addSupplierSelector();
+        });
+
+        exportBtn.addEventListener('click', async () => {
+            if (Object.keys(supplierSelections).length === 0) {
+                showError('請選擇至少一個供應商和頁面');
+                return;
+            }
+
+            showLoading(true);
+            hideError();
+
+            try {
+                // 轉換格式: {supplier_name: [pages]}
+                const exportData = {};
+                for (const [id, data] of Object.entries(supplierSelections)) {
+                    exportData[data.name] = data.pages;
+                }
+
+                const response = await fetch('/api/export', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        selections: exportData,
+                        session_id: currentSessionId
+                    })
+                });
+
+                if (!response.ok) {
+                    const data = await response.json();
+                    throw new Error(data.error);
+                }
+
+                // 下載檔案
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `supplier_pages_${currentSessionId}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                a.remove();
+
+                showSuccess('✓ 檔案已匯出！正在下載...');
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            location.reload();
+        });
+
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('show');
+        }
+
+        function hideError() {
+            error.classList.remove('show');
+        }
+
+        function showSuccess(message) {
+            success.textContent = message;
+            success.classList.add('show');
+        }
+
+        function hideSuccess() {
+            success.classList.remove('show');
+        }
+
+        function showLoading(show) {
+            loading.classList.toggle('show', show);
+        }
+    </script>
+</body>
+</html>
